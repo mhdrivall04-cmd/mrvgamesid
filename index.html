@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Matematika Anak</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;
+font-family:Arial,sans-serif;background:linear-gradient(135deg,#87CEEB,#FFD700)
+}
+.container{
+width:460px;max-width:95vw;background:#fff;padding:25px;border-radius:20px;
+box-shadow:0 5px 20px rgba(0,0,0,.2);text-align:center
+}
+.hidden{display:none}
+button{
+padding:12px 20px;border:none;border-radius:12px;cursor:pointer;
+margin:5px;font-size:16px
+}
+.btn{background:#4CAF50;color:white}
+.info{display:flex;justify-content:space-between;font-weight:bold}
+.progress{width:100%;height:20px;background:#ddd;border-radius:20px;overflow:hidden;margin:15px 0}
+.progress-bar{height:100%;width:10%;background:#4CAF50;transition:.4s}
+#question{font-size:38px;margin:20px}
+#feedback{height:35px;font-size:22px;font-weight:bold}
+input{
+width:130px;padding:10px;text-align:center;font-size:22px;
+border-radius:10px;border:2px solid #ccc
+}
+#hearts{font-size:28px}
+#stars{font-size:24px;min-height:35px}
+.medal{font-size:80px}
+@keyframes shake{
+0%{transform:translateX(0)}
+20%{transform:translateX(-10px)}
+40%{transform:translateX(10px)}
+60%{transform:translateX(-10px)}
+80%{transform:translateX(10px)}
+100%{transform:translateX(0)}
+}
+.shake{animation:shake .5s}
+.red{color:red}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div id="menu">
+<h1>🎮 Game Matematika Anak</h1>
+<p>Pilih Tema Permainan</p>
+
+<button class="btn" onclick="pilihTema('penjumlahan')">➕ Penjumlahan</button>
+<button class="btn" onclick="pilihTema('pengurangan')">➖ Pengurangan</button>
+
+<h3 id="temaTerpilih">Tema: Penjumlahan</h3>
+<button class="btn" onclick="mulaiGame()">▶ Mulai</button>
+</div>
+
+<div id="game" class="hidden">
+<div class="info">
+<div>Level <span id="level">1</span>/10</div>
+<div>Skor: <span id="score">0</span></div>
+</div>
+
+<div class="progress">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div id="hearts">❤️❤️❤️</div>
+<div id="stars"></div>
+<div id="question"></div>
+<div id="feedback"></div>
+
+<input type="number" id="answer"><br><br>
+<button class="btn" onclick="cekJawaban()">Jawab</button>
+</div>
+
+<div id="hasil" class="hidden">
+<h1>🏆 Permainan Selesai</h1>
+<div class="medal" id="medal"></div>
+<h2>Total Skor</h2>
+<h1 id="finalScore"></h1>
+<button class="btn" onclick="ulangGame()">🔄 Main Lagi</button>
+<button class="btn" onclick="kembaliMenu()">📋 Pilih Menu</button>
+</div>
+
+</div>
+
+<script>
+let tema="penjumlahan";
+let level=1;
+let score=0;
+let nyawa=3;
+let jawabanBenar=0;
+
+function pilihTema(t){
+tema=t;
+document.getElementById("temaTerpilih").innerText=
+"Tema: "+(t==="penjumlahan"?"Penjumlahan":"Pengurangan");
+}
+
+function suaraBenar(){
+new Audio("https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3").play();
+}
+
+function suaraSalah(){
+new Audio("https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3").play();
+}
+
+function bicara(teks){
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(teks);
+u.lang="id-ID";
+speechSynthesis.speak(u);
+}
+
+function mulaiGame(){
+level=1;score=0;nyawa=3;
+document.getElementById("menu").classList.add("hidden");
+document.getElementById("hasil").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+document.getElementById("stars").innerHTML="";
+updateInfo();
+updateNyawa();
+buatSoal();
+bicara("Selamat bermain dan semangat belajar matematika");
+}
+
+function buatSoal(){
+let max=level+5;
+let a=Math.floor(Math.random()*max)+1;
+let b=Math.floor(Math.random()*max)+1;
+
+if(tema==="penjumlahan"){
+jawabanBenar=a+b;
+question.innerHTML=`${a} + ${b} = ?`;
+}else{
+if(b>a){[a,b]=[b,a]}
+jawabanBenar=a-b;
+question.innerHTML=`${a} - ${b} = ?`;
+}
+answer.value="";
+answer.focus();
+}
+
+function cekJawaban(){
+let jawab=Number(answer.value);
+let soal=document.getElementById("question");
+let feedback=document.getElementById("feedback");
+
+if(jawab===jawabanBenar){
+score+=10;
+feedback.innerHTML="🎉 Hebat! Jawaban Benar!";
+feedback.style.color="green";
+document.getElementById("stars").innerHTML+="⭐";
+suaraBenar();
+bicara("Hebat. Jawaban kamu benar.");
+confetti({particleCount:150,spread:100});
+
+setTimeout(()=>{
+level++;
+if(level>10){selesaiGame();return;}
+updateInfo();
+buatSoal();
+feedback.innerHTML="";
+},1000);
+
+}else{
+nyawa--;
+feedback.innerHTML="❌ Salah! Coba Lagi!";
+feedback.style.color="red";
+suaraSalah();
+bicara("Yah. Coba lagi ya.");
+
+soal.classList.add("shake","red");
+setTimeout(()=>soal.classList.remove("shake","red"),500);
+
+updateNyawa();
+
+if(nyawa<=0){
+setTimeout(selesaiGame,1200);
+}
+answer.value="";
+}
+updateInfo();
+}
+
+function updateInfo(){
+levelSpan=document.getElementById("level");
+levelSpan.innerText=level;
+scoreSpan=document.getElementById("score");
+scoreSpan.innerText=score;
+document.getElementById("progressBar").style.width=(level*10)+"%";
+}
+
+function updateNyawa(){
+document.getElementById("hearts").innerHTML="❤️".repeat(Math.max(0,nyawa));
+}
+
+function selesaiGame(){
+document.getElementById("game").classList.add("hidden");
+document.getElementById("hasil").classList.remove("hidden");
+
+document.getElementById("finalScore").innerText=score+" / 100";
+
+let medal="🥉";
+if(score>=90){medal="🥇"; bicara("Luar biasa. Medali emas.");}
+else if(score>=60){medal="🥈"; bicara("Bagus. Medali perak.");}
+else{bicara("Tetap semangat. Medali perunggu.");}
+
+document.getElementById("medal").innerText=medal;
+confetti({particleCount:250,spread:150});
+}
+
+function ulangGame(){mulaiGame();}
+
+function kembaliMenu(){
+document.getElementById("game").classList.add("hidden");
+document.getElementById("hasil").classList.add("hidden");
+document.getElementById("menu").classList.remove("hidden");
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="Enter" && !document.getElementById("game").classList.contains("hidden")){
+cekJawaban();
+}
+});
+</script>
+</body>
+</html>
